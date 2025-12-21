@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -31,180 +32,146 @@ class LoginViewModel @Inject constructor(
     private val userPreferencesRepository: UserPreferencesRepository,
     private val apiService: ApiService
 ) : ViewModel() {
+    private val _uiState = MutableStateFlow(LoginUiState())
+    val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
 
-    private val _allUsers = MutableStateFlow<List<UserDto>>(emptyList())
-    private val _selectedCity = MutableStateFlow("")
-    private val _selectedShop = MutableStateFlow("")
-    private val _selectedEmployee = MutableStateFlow("")
-    private val _password = MutableStateFlow("")
-    private val _isCityMenuExpanded = MutableStateFlow(false)
-    private val _isShopMenuExpanded = MutableStateFlow(false)
-    private val _isEmployeeMenuExpanded = MutableStateFlow(false)
-    private val _isLoading = MutableStateFlow(false)
-    private val _loginState = MutableStateFlow(LoginState.IDLE)
-    private val _errorMessage = MutableStateFlow<String?>(null)
-    private val _loggedInUser = MutableStateFlow<UserDto?>(null)
-
-    val selectedCity: StateFlow<String> = _selectedCity.asStateFlow()
-    var selectedShop: StateFlow<String> = _selectedShop
-    val selectedEmployee: StateFlow<String> = _selectedEmployee
-    val password: StateFlow<String> = _password
-    val isCityMenuExpanded: StateFlow<Boolean> = _isCityMenuExpanded.asStateFlow()
-    val isShopMenuExpanded: StateFlow<Boolean> = _isShopMenuExpanded.asStateFlow()
-    val isEmployeeMenuExpanded: StateFlow<Boolean> = _isEmployeeMenuExpanded.asStateFlow()
-    val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
-    val loginState: StateFlow<LoginState> = _loginState.asStateFlow()
-    val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
-    val loggedInUser: StateFlow<UserDto?> = _loggedInUser.asStateFlow()
-
-
-    val cities: List<String>
-        get() = _allUsers.value.map { it.city }.distinct().filter { it.isNotBlank() }
-    val shops: List<String>
-        get() = if (selectedCity.value.isNotBlank()) {
-            _allUsers.value.filter { it.city == selectedCity.value }.map { it.shop }.distinct()
-                .filter { it.isNotBlank() }
-        } else {
-            emptyList()
-        }
-    val employees: List<String>
-        get() = if (selectedShop.value.isNotBlank()) {
-            _allUsers.value.filter { it.shop == selectedShop.value }.map { it.employeeName }
-                .distinct().filter { it.isNotBlank() }
-        } else {
-            emptyList()
-        }
+    private var allUsers: List<UserDto> = emptyList()
 
     init {
-        tryAutoLogin()
         loadUsers()
-    }
-
-    private fun tryAutoLogin() {
-        viewModelScope.launch {
-            _loginState.value = LoginState.LOADING_AUTO
-            val credentials = userPreferencesRepository.fetchInitialCredentials()
-            if (credentials != null) {
-                Log.d("LoginViewModel", "Найдены сохраненные данные, попытка авто-входа.")
-                _selectedCity.value = credentials.city
-                _selectedShop.value = credentials.shop
-                _selectedEmployee.value = credentials.employeeName
-                _password.value = credentials.password
-                login()
-            } else if (credentials != null && _allUsers.value.isEmpty()) {
-                kotlinx.coroutines.delay(1000)
-                tryAutoLogin()
-            } else {
-                Log.d("LoginViewModel", "Сохраненные данные не найдены.")
-                _loginState.value = LoginState.IDLE
-            }
-        }
     }
 
     private fun loadUsers() {
         viewModelScope.launch {
-            _isLoading.value = true
+            _uiState.update { it.copy(isLoading = true) }
             try {
-                _allUsers.value = apiService.getUsers()
-                Log.d("LoginViewModel", "Успешно загружено пользователей: ${_allUsers.value.size}")
-            } catch (e: Exception) {
-                Log.e("LoginViewModel", "Ошибка при загрузке пользователей", e)
-            } finally {
-                _isLoading.value = false
-            }
-        }
-    }
+                allUsers = apiService.getUsers()
+                Log.d("LoginViewModel", "Loaded ${allUsers.size} users")
 
-    fun login() {
-        if (_allUsers.value.isEmpty()) {
-            Log.d(
-                "LoginViewModel",
-                "Список пользователей еще не загружен. Повторная попытка через 1с."
-            )
-            viewModelScope.launch {
-                kotlinx.coroutines.delay(1000)
-                login()
-            }
-            return
-        }
+                val cities = allUsers.map { it.city }.distinct().filter { it.isNotBlank() }
 
-        val currentUser = _allUsers.value.find { user ->
-            user.city == selectedCity.value &&
-                    user.shop == selectedShop.value &&
-                    user.employeeName == selectedEmployee.value
-        }
-
-        if (currentUser != null && currentUser.password == password.value) {
-            viewModelScope.launch {
-                Log.d("LoginViewModel", "Успешный вход для: ${currentUser.employeeName}")
-                _loggedInUser.value = currentUser
-                userPreferencesRepository.saveCredentials(
-                    UserCredentials(
-                        city = currentUser.city,
-                        shop = currentUser.shop,
-                        employeeName = currentUser.employeeName,
-                        password = currentUser.password
+                _uiState.update {
+                    it.copy(
+                        cities = cities,
+                        isLoading = false
                     )
-                )
-                _loginState.value = LoginState.SUCCESS
-            }
+                }
 
-        } else {
-            Log.d("LoginViewModel", "Неверный пароль или пользователь не найден")
-            _loginState.value = LoginState.FAILURE
+                tryAutoLogin()
+            } catch (e: Exception) {
+                Log.e("LoginViewModel", "Error loading users", e)
+                _uiState.update { it.copy(isLoading = false, errorMessage = "Ошибка сети") }
+            }
         }
     }
 
-    fun logout() {
+    private fun tryAutoLogin() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(loginState = LoginState.LOADING_AUTO) }
+            val credentials = userPreferencesRepository.fetchInitialCredentials()
+
+            if (credentials != null) {
+                onCitySelected(credentials.city)
+                onShopSelected(credentials.shop)
+                onEmployeeSelected(credentials.employeeName)
+                onPasswordSelected(credentials.password)
+
+                login()
+            } else {
+                _uiState.update { it.copy(loginState = LoginState.IDLE) }
+            }
+        }
+    }
+
+     fun login() {
+        val currentState = _uiState.value
+
+        val targetUser = allUsers.find {
+            it.city == currentState.selectedCity &&
+            it.shop == currentState.selectedShop &&
+            it.employeeName == currentState.selectedEmployee
+        }
+
+        if (targetUser != null && targetUser.password == currentState.password){
+            viewModelScope.launch {
+                userPreferencesRepository.saveCredentials(
+                    UserCredentials(targetUser.city, targetUser.shop, targetUser.employeeName, targetUser.password)
+                )
+                _uiState.update {
+                    it.copy(
+                        loginState = LoginState.SUCCESS,
+                        loggedInUser = targetUser
+                    )
+                }
+            }
+        } else {
+            _uiState.update { it.copy(loginState = LoginState.FAILURE) }
+        }
+    }
+
+     fun logout() {
         viewModelScope.launch {
             userPreferencesRepository.clearCredentials()
-            _loggedInUser.value = null
-            _loginState.value = LoginState.IDLE
-            _selectedCity.value = ""
-            _selectedShop.value = ""
-            _selectedEmployee.value = ""
-            _password.value = ""
+            _uiState.update { LoginUiState(cities = it.cities) }
         }
     }
 
-    fun onCitySelected(city: String) {
-        resetLoginState()
-        _selectedCity.value = city
-        _selectedShop.value = ""
-        _selectedEmployee.value = ""
+    fun onCitySelected(city: String){
+        val shops = allUsers.filter { it.city == city }
+            .map { it.shop }.distinct().filter { it.isNotBlank() }
+
+        _uiState.update {
+            it.copy(
+                selectedCity = city,
+                selectedShop = "",
+                selectedEmployee = "",
+                shops = shops,
+                employees = emptyList(),
+                isCityMenuExpanded = false,
+                loginState = LoginState.IDLE
+            )
+        }
     }
 
     fun onShopSelected(shop: String) {
-        resetLoginState()
-        _selectedShop.value = shop
-        _selectedEmployee.value = ""
+        val currentCity = _uiState.value.selectedCity
+        val employees = allUsers.filter { it.city == currentCity && it.shop == shop }
+            .map { it.employeeName }.distinct().filter { it.isNotBlank() }
+
+        _uiState.update {
+            it.copy(
+                selectedShop = shop,
+                selectedEmployee = "", // Сброс
+                employees = employees,
+                isShopMenuExpanded = false,
+                loginState = LoginState.IDLE
+            )
+        }
     }
 
     fun onEmployeeSelected(employee: String) {
-        resetLoginState()
-        _selectedEmployee.value = employee
+        _uiState.update {
+            it.copy(
+                selectedEmployee = employee,
+                isEmployeeMenuExpanded = false,
+                loginState = LoginState.IDLE
+            )
+        }
     }
 
-    fun onPasswordChange(newPassword: String) {
-        resetLoginState()
-        _password.value = newPassword
+    fun onPasswordSelected(newPassword: String){
+        _uiState.update { it.copy(password = newPassword, loginState = LoginState.IDLE) }
     }
 
     fun onCityMenuExpandedChange(isExpanded: Boolean) {
-        _isCityMenuExpanded.value = isExpanded
+        _uiState.update { it.copy(isCityMenuExpanded = isExpanded) }
     }
 
     fun onShopMenuExpandedChange(isExpanded: Boolean) {
-        _isShopMenuExpanded.value = isExpanded
+        _uiState.update { it.copy(isShopMenuExpanded = isExpanded) }
     }
 
     fun onEmployeeMenuExpandedChange(isExpanded: Boolean) {
-        _isEmployeeMenuExpanded.value = isExpanded
-    }
-
-    fun resetLoginState() {
-        if (_loginState.value != LoginState.IDLE) {
-            _loginState.value = LoginState.IDLE
-        }
+        _uiState.update { it.copy(isEmployeeMenuExpanded = isExpanded) }
     }
 }

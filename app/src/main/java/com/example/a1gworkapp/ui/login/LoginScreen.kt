@@ -31,16 +31,7 @@ import androidx.compose.ui.unit.dp
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LoginScreen(
-    cities: List<String>,
-    shops: List<String>,
-    employees: List<String>,
-    selectedCity: String,
-    selectedShop: String,
-    selectedEmployee: String,
-    passwordValue: String,
-    isCityMenuExpanded: Boolean,
-    isShopMenuExpanded: Boolean,
-    isEmployeeMenuExpanded: Boolean,
+    state: LoginUiState,
     onCityMenuExpandedChange: (Boolean) -> Unit,
     onShopMenuExpandedChange: (Boolean) -> Unit,
     onEmployeeMenuExpandedChange: (Boolean) -> Unit,
@@ -49,7 +40,6 @@ fun LoginScreen(
     onEmployeeSelected: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
     onLoginClick: () -> Unit,
-    isLoading: Boolean
 ) {
     Surface(
         modifier = Modifier
@@ -72,16 +62,16 @@ fun LoginScreen(
 
             //Меню выбора города
             ExposedDropdownMenuBox(
-                expanded = isCityMenuExpanded,
+                expanded = state.isCityMenuExpanded,
                 onExpandedChange = { onCityMenuExpandedChange(it) }
             ) {
                 TextField(
                     modifier = Modifier.menuAnchor(),
                     readOnly = true,
-                    value = selectedCity,
+                    value = state.selectedCity,
                     onValueChange = {},
                     label = { Text("Город") },
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = isCityMenuExpanded) },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = state.isCityMenuExpanded) },
                     shape = RoundedCornerShape(50),
                     colors = ExposedDropdownMenuDefaults.textFieldColors(
                         unfocusedContainerColor = MaterialTheme.colorScheme.surface,
@@ -97,10 +87,10 @@ fun LoginScreen(
                     textStyle = MaterialTheme.typography.labelLarge
                 )
                 ExposedDropdownMenu(
-                    expanded = isCityMenuExpanded,
+                    expanded = state.isCityMenuExpanded,
                     onDismissRequest = { onCityMenuExpandedChange(false) }
                 ) {
-                    cities.forEach { city ->
+                    state.cities.forEach { city ->
                         DropdownMenuItem(
                             text = { Text(text = city) },
                             onClick = {
@@ -114,16 +104,16 @@ fun LoginScreen(
             Spacer(modifier = Modifier.height(16.dp))
             //Меню выбора магазина
             ExposedDropdownMenuBox(
-                expanded = isShopMenuExpanded,
+                expanded = state.isShopMenuExpanded,
                 onExpandedChange = { onShopMenuExpandedChange(it) }
             ) {
                 TextField(
                     modifier = Modifier.menuAnchor(),
                     readOnly = true,
-                    value = selectedShop,
+                    value = state.selectedShop,
                     onValueChange = {},
                     label = { Text("Магазин") },
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = isShopMenuExpanded) },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = state.isShopMenuExpanded) },
                     shape = RoundedCornerShape(50),
                     colors = ExposedDropdownMenuDefaults.textFieldColors(
                         unfocusedContainerColor = MaterialTheme.colorScheme.surface,
@@ -140,10 +130,10 @@ fun LoginScreen(
                 )
 
                 ExposedDropdownMenu(
-                    expanded = isShopMenuExpanded,
+                    expanded = state.isShopMenuExpanded,
                     onDismissRequest = { onShopMenuExpandedChange(false) }
                 ) {
-                    shops.forEach { shop ->
+                    state.shops.forEach { shop ->
                         DropdownMenuItem(
                             text = { Text(text = shop) },
                             onClick = {
@@ -157,16 +147,16 @@ fun LoginScreen(
             Spacer(modifier = Modifier.height(16.dp))
             //Меню выбора сотрудника
             ExposedDropdownMenuBox(
-                expanded = isEmployeeMenuExpanded,
+                expanded = state.isEmployeeMenuExpanded,
                 onExpandedChange = { onEmployeeMenuExpandedChange(it) }
             ) {
                 TextField(
                     modifier = Modifier.menuAnchor(),
                     readOnly = true,
-                    value = selectedEmployee,
+                    value = state.selectedEmployee,
                     onValueChange = {},
                     label = { Text("Сотрудник") },
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = isEmployeeMenuExpanded) },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = state.isEmployeeMenuExpanded) },
                     shape = RoundedCornerShape(50),
                     colors = ExposedDropdownMenuDefaults.textFieldColors(
                         unfocusedContainerColor = MaterialTheme.colorScheme.surface,
@@ -182,10 +172,10 @@ fun LoginScreen(
                     textStyle = MaterialTheme.typography.labelLarge
                 )
                 ExposedDropdownMenu(
-                    expanded = isEmployeeMenuExpanded,
+                    expanded = state.isEmployeeMenuExpanded,
                     onDismissRequest = { onEmployeeMenuExpandedChange(false) }
                 ) {
-                    employees.forEach { employee ->
+                    state.employees.forEach { employee ->
                         DropdownMenuItem(
                             text = { Text(text = employee) },
                             onClick = {
@@ -199,7 +189,7 @@ fun LoginScreen(
             Spacer(modifier = Modifier.height(16.dp))
             //Пароль
             TextField(
-                value = passwordValue,
+                value = state.password,
                 onValueChange = { onPasswordChange(it) },
                 label = { Text("Пароль") },
                 shape = RoundedCornerShape(50),
@@ -223,7 +213,7 @@ fun LoginScreen(
 
             Button(
                 onClick = onLoginClick,
-                enabled = !isLoading,
+                enabled = !state.isLoading,
                 shape = RoundedCornerShape(50),
                 border = BorderStroke(
                     1.dp,

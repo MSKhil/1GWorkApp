@@ -45,11 +45,10 @@ class MainActivity : ComponentActivity() {
                 val loginViewModel: LoginViewModel = hiltViewModel()
                 val homeViewModel: HomeViewModel = hiltViewModel()
 
-                val loginState by loginViewModel.loginState.collectAsState()
-                val loggedInUser by loginViewModel.loggedInUser.collectAsState()
+                val loginUiState by loginViewModel.uiState.collectAsState()
 
-                LaunchedEffect(loggedInUser) {
-                    loggedInUser?.let { user ->
+                LaunchedEffect(loginUiState.loggedInUser) {
+                    loginUiState.loggedInUser?.let { user ->
                         if (user.salarySheetId.isNotBlank() && user.scheduleSheetId.isNotBlank()) {
                             homeViewModel.start(
                                 salarySheetId = user.salarySheetId,
@@ -67,20 +66,19 @@ class MainActivity : ComponentActivity() {
                     composable<SplashRoute> {
                         SplashScreen()
 
-                        LaunchedEffect(loginState) {
-                            when (loginState) {
+                        LaunchedEffect(loginUiState.loginState) {
+                            when (loginUiState.loginState) {
                                 LoginState.SUCCESS -> {
                                     navController.navigate(HomeRoute) {
                                         popUpTo(0) { inclusive = true }
                                     }
                                 }
 
-                                LoginState.IDLE, LoginState.FAILURE -> {
-                                    if (loginState == LoginState.IDLE) {
-                                    } else {
-                                        navController.navigate(LoginRoute) {
-                                            popUpTo(0) { inclusive = true }
-                                        }
+                                LoginState.IDLE -> { }
+
+                                LoginState.FAILURE -> {
+                                    navController.navigate(LoginRoute) {
+                                        popUpTo(0) { inclusive = true }
                                     }
                                 }
 
@@ -90,48 +88,27 @@ class MainActivity : ComponentActivity() {
                     }
 
                     composable<LoginRoute> {
-                        val selectedCity by loginViewModel.selectedCity.collectAsState()
-                        val selectedShop by loginViewModel.selectedShop.collectAsState()
-                        val selectedEmployee by loginViewModel.selectedEmployee.collectAsState()
-                        val password by loginViewModel.password.collectAsState()
-                        val isLoading by loginViewModel.isLoading.collectAsState()
-
-                        val isCityMenuExpanded by loginViewModel.isCityMenuExpanded.collectAsState()
-                        val isShopMenuExpanded by loginViewModel.isShopMenuExpanded.collectAsState()
-                        val isEmployeeMenuExpanded by loginViewModel.isEmployeeMenuExpanded.collectAsState()
 
                         LoginScreen(
+                            state = loginUiState,
                             onLoginClick = loginViewModel::login,
-                            cities = loginViewModel.cities,
-                            shops = loginViewModel.shops,
-                            employees = loginViewModel.employees,
-
-                            selectedCity = selectedCity,
-                            selectedShop = loginViewModel.selectedShop.collectAsState().value,
-                            selectedEmployee = loginViewModel.selectedEmployee.collectAsState().value,
-                            passwordValue = loginViewModel.password.collectAsState().value,
-                            isLoading = loginViewModel.isLoading.collectAsState().value,
-
-                            isCityMenuExpanded = loginViewModel.isCityMenuExpanded.collectAsState().value,
-                            isShopMenuExpanded = loginViewModel.isShopMenuExpanded.collectAsState().value,
-                            isEmployeeMenuExpanded = loginViewModel.isEmployeeMenuExpanded.collectAsState().value,
-
                             onCityMenuExpandedChange = loginViewModel::onCityMenuExpandedChange,
                             onShopMenuExpandedChange = loginViewModel::onShopMenuExpandedChange,
                             onEmployeeMenuExpandedChange = loginViewModel::onEmployeeMenuExpandedChange,
                             onCitySelected = loginViewModel::onCitySelected,
                             onShopSelected = loginViewModel::onShopSelected,
                             onEmployeeSelected = loginViewModel::onEmployeeSelected,
-                            onPasswordChange = loginViewModel::onPasswordChange
+                            onPasswordChange = loginViewModel::onPasswordSelected
                         )
-                        LaunchedEffect(loginState) {
-                            if (loginState == LoginState.SUCCESS) {
+                        LaunchedEffect(loginUiState.loginState) {
+                            if (loginUiState.loginState == LoginState.SUCCESS) {
                                 navController.navigate(HomeRoute) {
                                     popUpTo(0)
                                 }
                             }
                         }
                     }
+
                     composable<HomeRoute> {
                         HomeScreen(
                             homeViewModel = homeViewModel,
