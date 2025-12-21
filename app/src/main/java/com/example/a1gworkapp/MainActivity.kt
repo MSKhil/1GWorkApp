@@ -108,10 +108,12 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
-
                     composable<HomeRoute> {
+                        val homeUiState by homeViewModel.uiState.collectAsState()
+
                         HomeScreen(
-                            homeViewModel = homeViewModel,
+                            state = homeUiState,
+                            onRefresh = homeViewModel::refresh,
                             onLogoutClick = {
                                 loginViewModel.logout()
                                 navController.navigate(LoginRoute) {

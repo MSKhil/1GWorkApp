@@ -3,10 +3,6 @@ package com.example.a1gworkapp.ui.home
 import android.content.Intent
 import android.os.Build
 import androidx.annotation.RequiresApi
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,50 +17,41 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.ExperimentalMaterialApi
+import androidx.compose.material.pullrefresh.PullRefreshIndicator
+import androidx.compose.material.pullrefresh.pullRefresh
+import androidx.compose.material.pullrefresh.rememberPullRefreshState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import com.example.a1gworkapp.ui.components.Header
 import com.example.a1gworkapp.ui.components.SalaryCard
 import com.example.a1gworkapp.ui.components.TaskCard
-import androidx.core.net.toUri
-import androidx.compose.material.pullrefresh.PullRefreshIndicator
-import androidx.compose.material.pullrefresh.pullRefresh
-import androidx.compose.material.pullrefresh.rememberPullRefreshState
-import androidx.compose.ui.tooling.preview.Preview
 
 
 @OptIn(ExperimentalMaterialApi::class)
 @RequiresApi(Build.VERSION_CODES.O)
 @Composable
 fun HomeScreen(
-    homeViewModel: HomeViewModel, onLogoutClick: () -> Unit
+    state: HomeUiState,
+    onRefresh: () -> Unit,
+    onLogoutClick: () -> Unit,
 ) {
-    val salaryData by homeViewModel.salaryData.collectAsState()
-    val scheduleState by homeViewModel.scheduleState.collectAsState()
-    val currentMonthSalary = salaryData.lastOrNull()
-
     val context = LocalContext.current
-    val motivationUrl =
-        "https://docs.google.com/spreadsheets/d/1ynj_7wBLXgnFCaqLhr_OTuv61fm_reU0/edit?gid=1355084412#gid=1355084412"
-    val actionsUrl =
-        "https://docs.google.com/spreadsheets/d/1swtOJv0Lu5_Mu1USUltOeAg2FQFw4eiZTxLO3bTDo1s/edit?gid=0#gid=0"
+    val motivationUrl = "https://docs.google.com/spreadsheets/d/1ynj_7wBLXgnFCaqLhr_OTuv61fm_reU0/edit?gid=1355084412#gid=1355084412"
+    val actionsUrl = "https://docs.google.com/spreadsheets/d/1swtOJv0Lu5_Mu1USUltOeAg2FQFw4eiZTxLO3bTDo1s/edit?gid=0#gid=0"
 
-    val isRefreshing by homeViewModel.isRefreshing.collectAsState()
     val pullRefreshState = rememberPullRefreshState(
-        refreshing = isRefreshing,
-        onRefresh = { homeViewModel.refresh() }
+        refreshing = state.isRefreshing,
+        onRefresh = onRefresh
     )
-    val isInitialLoading = currentMonthSalary == null && isRefreshing
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -81,32 +68,32 @@ fun HomeScreen(
                     .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                if (currentMonthSalary != null) {
-                    currentMonthSalary?.let { salary ->
-                        Header(
-                            workName = salary.employee,
-                            month = salary.month,
-                            dayCount = salary.workShift,
-                            onLogoutClick = onLogoutClick
-                        )
-                    }
+                if (state.currentSalary != null) {
+                    val salary = state.currentSalary
 
+                    Header(
+                        workName = salary.employee,
+                        month = salary.month,
+                        dayCount = salary.workShift,
+                        onLogoutClick = onLogoutClick
+                    )
 
-                    currentMonthSalary?.let { salary ->
-                        SalaryCard(
-                            salary = salary.salary.toInt(),
-                            cash = salary.cash.toInt(),
-                            card = salary.card.toInt(),
-                        )
-                    }
+                    SalaryCard(
+                        salary = salary.salary.toInt(),
+                        cash = salary.cash.toInt(),
+                        card = salary.card.toInt(),
+                    )
                     Spacer(modifier = Modifier.height(16.dp))
 
                     TaskCard(
-                        thisWeekSchedule = scheduleState.thisWeekSchedule,
-                        nextWeekSchedule = scheduleState.nextWeekSchedule,
+                        thisWeekSchedule = state.thisWeekSchedule,
+                        nextWeekSchedule = state.nextWeekSchedule,
                     )
                 } else {
                     Spacer(modifier = Modifier.height(200.dp))
+                    if (state.isRefreshing) {
+                        Text("Загрузка данных...", modifier = Modifier.padding(16.dp))
+                    }
                 }
                 Spacer(modifier = Modifier.height(80.dp))
             }
@@ -135,16 +122,17 @@ fun HomeScreen(
                 )
             }
             PullRefreshIndicator(
-                refreshing = isRefreshing,
+                refreshing = state.isRefreshing,
                 state = pullRefreshState,
                 modifier = Modifier.align(Alignment.TopCenter),
                 backgroundColor = MaterialTheme.colorScheme.surface,
                 contentColor = MaterialTheme.colorScheme.primary
             )
+            if (state.errorMessage != null) {
+            }
         }
     }
 }
-
 @Composable
 fun FloatingBottomButton(
     text: String,
@@ -155,7 +143,10 @@ fun FloatingBottomButton(
         onClick = onclick,
         modifier = modifier,
         shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)),
+        border = BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
+        ),
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.3f),
             contentColor = MaterialTheme.colorScheme.onSurface
@@ -164,4 +155,3 @@ fun FloatingBottomButton(
         Text(text = text)
     }
 }
-
