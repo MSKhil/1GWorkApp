@@ -1,5 +1,7 @@
 package com.example.a1gworkapp
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -15,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.modifier.modifierLocalOf
+import androidx.compose.ui.platform.LocalContext
 import androidx.core.splashscreen.SplashScreen
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -96,6 +99,7 @@ class MainActivity : ComponentActivity() {
                         }
                         composable<HomeRoute> {
                             val homeUiState by homeViewModel.uiState.collectAsState()
+                            val context = LocalContext.current
 
                             HomeScreen(
                                 state = homeUiState,
@@ -105,6 +109,17 @@ class MainActivity : ComponentActivity() {
                                     navController.navigate(LoginRoute) {
                                         popUpTo(0)
                                     }
+                                },
+                                onToggleBalance = homeViewModel::toggleBalanceVisibility,
+                                onOpenSalaryTable = {
+                                    val url = "https://docs.google.com/spreadsheets/d/${homeUiState.salarySheetId}"
+                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                                    context.startActivity(intent)
+                                },
+                                onOpenScheduleTable = {
+                                    val url = "https://docs.google.com/spreadsheets/d/${homeUiState.scheduleSheetId}"
+                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                                    context.startActivity(intent)
                                 }
                             )
                         }

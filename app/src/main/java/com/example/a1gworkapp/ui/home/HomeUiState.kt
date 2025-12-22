@@ -8,5 +8,8 @@ data class HomeUiState(
     val nextWeekSchedule: List<DaySchedule> = emptyList(),
     val isRefreshing: Boolean = false,
     val errorMessage: String? = null,
-    val employeeName: String = ""
+    val employeeName: String = "",
+    val isBalanceHidden: Boolean = false,
+    val salarySheetId: String = "",
+    val scheduleSheetId: String = ""
 )

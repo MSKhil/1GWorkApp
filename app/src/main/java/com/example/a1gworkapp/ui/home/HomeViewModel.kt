@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.a1gworkapp.common.Resource
 import com.example.a1gworkapp.data.DataRepository
+import com.example.a1gworkapp.data.UserPreferencesRepository
 import com.example.a1gworkapp.network.ScheduleDto
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.*
@@ -32,7 +33,8 @@ data class DaySchedule(
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
-    private val repository: DataRepository
+    private val repository: DataRepository,
+    private val userPrefs: UserPreferencesRepository
 ) : ViewModel() {
 
     private val _isRefreshing = MutableStateFlow(false)
@@ -49,8 +51,9 @@ class HomeViewModel @Inject constructor(
                     repository.getSalaryStream(params.employeeName),
                     repository.getScheduleStream(),
                     _isRefreshing,
-                    _errorMessage
-                ) { salaries, rawSchedule, refreshing, error ->
+                    _errorMessage,
+                    userPrefs.isBalanceHiddenFlow
+                ) { salaries, rawSchedule, refreshing, error, isHidden ->
                     val currentSalary = salaries.lastOrNull()
                     val scheduleUiState = processSchedule(rawSchedule)
 
@@ -60,7 +63,10 @@ class HomeViewModel @Inject constructor(
                         nextWeekSchedule = scheduleUiState.nextWeekSchedule,
                         isRefreshing = refreshing,
                         errorMessage = error,
-                        employeeName = params.employeeName
+                        employeeName = params.employeeName,
+                        isBalanceHidden = isHidden,
+                        salarySheetId = params.salarySheetId,
+                        scheduleSheetId = params.scheduleSheetId
                     )
                 }
             }
@@ -70,6 +76,13 @@ class HomeViewModel @Inject constructor(
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = HomeUiState()
         )
+
+    fun toggleBalanceVisibility(){
+        viewModelScope.launch {
+            val current = uiState.value.isBalanceHidden
+            userPrefs.setBalanceHidden(!current)
+        }
+    }
 
     fun start(salarySheetId: String, scheduleSheetId: String, employeeName: String) {
         val newParams = UserParams(salarySheetId, scheduleSheetId, employeeName)

@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -43,6 +44,18 @@ class UserPreferencesRepository @Inject constructor
         val PASSWORD = stringPreferencesKey("user_password")
         val SALARY_SHEET_ID = stringPreferencesKey("salary_sheet_id")
         val SCHEDULE_SHEET_ID = stringPreferencesKey("schedule_sheet_id")
+        val IS_BALANCE_HIDDEN = booleanPreferencesKey("is_balance_hidden")
+    }
+
+    val isBalanceHiddenFlow: Flow<Boolean> = dataStore.data
+        .catch { emit(emptyPreferences()) }
+        .map { preferences ->
+            preferences[PreferencesKeys.IS_BALANCE_HIDDEN] ?: false
+        }
+    suspend fun setBalanceHidden(isHidden: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.IS_BALANCE_HIDDEN] = isHidden
+        }
     }
 
     val userCredentialsFlow: Flow<UserCredentials?> = dataStore.data

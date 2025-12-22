@@ -43,6 +43,9 @@ fun HomeScreen(
     state: HomeUiState,
     onRefresh: () -> Unit,
     onLogoutClick: () -> Unit,
+    onToggleBalance: () -> Unit,
+    onOpenSalaryTable: () -> Unit,
+    onOpenScheduleTable: () -> Unit
 ) {
     val context = LocalContext.current
     val motivationUrl = "https://docs.google.com/spreadsheets/d/1ynj_7wBLXgnFCaqLhr_OTuv61fm_reU0/edit?gid=1355084412#gid=1355084412"
@@ -82,6 +85,9 @@ fun HomeScreen(
                         salary = salary.salary.toInt(),
                         cash = salary.cash.toInt(),
                         card = salary.card.toInt(),
+                        isHidden = state.isBalanceHidden,
+                        onToggleHidden = onToggleBalance,
+                        onDoubleTap = onOpenSalaryTable
                     )
                     Spacer(modifier = Modifier.height(16.dp))
 
