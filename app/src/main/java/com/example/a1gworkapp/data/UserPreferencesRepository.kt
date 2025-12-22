@@ -23,7 +23,9 @@ data class UserCredentials(
     val city: String,
     val shop: String,
     val employeeName: String,
-    val password: String
+    val password: String,
+    val salarySheetId: String,
+    val scheduleSheetId: String
 )
 
 @Singleton
@@ -39,6 +41,8 @@ class UserPreferencesRepository @Inject constructor
         val SHOP = stringPreferencesKey("user_shop")
         val EMPLOYEE_NAME = stringPreferencesKey("user_employee_name")
         val PASSWORD = stringPreferencesKey("user_password")
+        val SALARY_SHEET_ID = stringPreferencesKey("salary_sheet_id")
+        val SCHEDULE_SHEET_ID = stringPreferencesKey("schedule_sheet_id")
     }
 
     val userCredentialsFlow: Flow<UserCredentials?> = dataStore.data
@@ -54,9 +58,11 @@ class UserPreferencesRepository @Inject constructor
             val shop = preferences[PreferencesKeys.SHOP]
             val employeeName = preferences[PreferencesKeys.EMPLOYEE_NAME]
             val password = preferences[PreferencesKeys.PASSWORD]
+            val salaryId = preferences[PreferencesKeys.SALARY_SHEET_ID]
+            val scheduleId = preferences[PreferencesKeys.SCHEDULE_SHEET_ID]
 
-            if (city != null && shop != null && employeeName != null && password != null) {
-                UserCredentials(city, shop, employeeName, password)
+            if (city != null && shop != null && employeeName != null && password != null && salaryId != null && scheduleId != null) {
+                UserCredentials(city, shop, employeeName, password, salaryId, scheduleId)
             } else {
                 null
             }
@@ -72,6 +78,8 @@ class UserPreferencesRepository @Inject constructor
             preferences[PreferencesKeys.SHOP] = credentials.shop
             preferences[PreferencesKeys.EMPLOYEE_NAME] = credentials.employeeName
             preferences[PreferencesKeys.PASSWORD] = credentials.password
+            preferences[PreferencesKeys.SALARY_SHEET_ID] = credentials.salarySheetId
+            preferences[PreferencesKeys.SCHEDULE_SHEET_ID] = credentials.scheduleSheetId
         }
         Log.d("UserPreferencesRepo", "Credentials saved successfully.")
     }

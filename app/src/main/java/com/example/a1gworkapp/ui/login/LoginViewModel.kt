@@ -32,18 +32,18 @@ class LoginViewModel @Inject constructor(
     private val userPreferencesRepository: UserPreferencesRepository,
     private val apiService: ApiService
 ) : ViewModel() {
-    private val _uiState = MutableStateFlow(LoginUiState())
+    private val _uiState = MutableStateFlow(LoginUiState(loginState = LoginState.LOADING_AUTO))
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
 
     private var allUsers: List<UserDto> = emptyList()
 
     init {
+        tryAutoLogin()
         loadUsers()
     }
 
     private fun loadUsers() {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
             try {
                 allUsers = apiService.getUsers()
                 Log.d("LoginViewModel", "Loaded ${allUsers.size} users")
@@ -56,8 +56,6 @@ class LoginViewModel @Inject constructor(
                         isLoading = false
                     )
                 }
-
-                tryAutoLogin()
             } catch (e: Exception) {
                 Log.e("LoginViewModel", "Error loading users", e)
                 _uiState.update { it.copy(isLoading = false, errorMessage = "Ошибка сети") }
@@ -67,16 +65,33 @@ class LoginViewModel @Inject constructor(
 
     private fun tryAutoLogin() {
         viewModelScope.launch {
-            _uiState.update { it.copy(loginState = LoginState.LOADING_AUTO) }
             val credentials = userPreferencesRepository.fetchInitialCredentials()
 
             if (credentials != null) {
-                onCitySelected(credentials.city)
-                onShopSelected(credentials.shop)
-                onEmployeeSelected(credentials.employeeName)
-                onPasswordSelected(credentials.password)
+                _uiState.update {
+                    it.copy(
+                        selectedCity = credentials.city,
+                        selectedShop = credentials.shop,
+                        selectedEmployee = credentials.employeeName,
+                        password = credentials.password
+                    )
+                }
 
-                login()
+                val cachedUser = UserDto(
+                    city = credentials.city,
+                    shop = credentials.shop,
+                    employeeName = credentials.employeeName,
+                    password = credentials.password,
+                    salarySheetId = credentials.salarySheetId,
+                    scheduleSheetId = credentials.scheduleSheetId
+                )
+
+                _uiState.update {
+                    it.copy(
+                        loginState = LoginState.SUCCESS,
+                        loggedInUser = cachedUser
+                    )
+                }
             } else {
                 _uiState.update { it.copy(loginState = LoginState.IDLE) }
             }
@@ -95,7 +110,14 @@ class LoginViewModel @Inject constructor(
         if (targetUser != null && targetUser.password == currentState.password){
             viewModelScope.launch {
                 userPreferencesRepository.saveCredentials(
-                    UserCredentials(targetUser.city, targetUser.shop, targetUser.employeeName, targetUser.password)
+                    UserCredentials(
+                        targetUser.city,
+                        targetUser.shop,
+                        targetUser.employeeName,
+                        targetUser.password,
+                        targetUser.salarySheetId,
+                        targetUser.scheduleSheetId
+                    )
                 )
                 _uiState.update {
                     it.copy(
