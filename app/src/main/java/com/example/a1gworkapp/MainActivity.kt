@@ -43,6 +43,9 @@ class MainActivity : ComponentActivity() {
 
         val splashScreen = installSplashScreen()
 
+        val request = androidx.work.OneTimeWorkRequestBuilder<com.example.a1gworkapp.workers.WidgetUpdateWorker>().build()
+        androidx.work.WorkManager.getInstance(applicationContext).enqueue(request)
+
         super.onCreate(savedInstanceState)
         setContent {
             _1GWorkAppTheme {
