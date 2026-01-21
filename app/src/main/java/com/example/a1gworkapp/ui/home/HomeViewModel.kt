@@ -17,6 +17,7 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import javax.inject.Inject
+import kotlin.concurrent.atomics.AtomicLongArray
 
 data class ScheduleUiState(
     val thisWeekSchedule: List<DaySchedule> = emptyList(),
@@ -56,6 +57,7 @@ class HomeViewModel @Inject constructor(
                 ) { salaries, rawSchedule, refreshing, error, isHidden ->
                     val currentSalary = salaries.lastOrNull()
                     val scheduleUiState = processSchedule(rawSchedule)
+                    val config = getAlarmConfig(params.employeeName, params.salarySheetId)
 
                     HomeUiState(
                         currentSalary = currentSalary,
@@ -66,7 +68,8 @@ class HomeViewModel @Inject constructor(
                         employeeName = params.employeeName,
                         isBalanceHidden = isHidden,
                         salarySheetId = params.salarySheetId,
-                        scheduleSheetId = params.scheduleSheetId
+                        scheduleSheetId = params.scheduleSheetId,
+                        alarmConfig = config
                     )
                 }
             }
@@ -76,6 +79,26 @@ class HomeViewModel @Inject constructor(
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = HomeUiState()
         )
+    private fun getAlarmConfig(name: String, shopId: String): AlarmConfig?{
+        return when {
+            name.equals("ХИЛЬ", ignoreCase = true) -> AlarmConfig(
+                phoneNumber = "+79165692278",
+                armCommand = "11",
+                disarmCommand = "12"
+            )
+            name.equals("ДРЕВЕТНЯК", ignoreCase = true) -> AlarmConfig(
+                phoneNumber = "+79150602841",
+                armCommand = "6045 11 1",
+                disarmCommand = "6045 12 1"
+            )
+            name.equals("ОЛЕШКО", ignoreCase = true) -> AlarmConfig(
+                phoneNumber = "+79150602841",
+                armCommand = "6045 11 1",
+                disarmCommand = "6045 12 1"
+            )
+            else -> null
+        }
+    }
 
     fun toggleBalanceVisibility(){
         viewModelScope.launch {

@@ -78,6 +78,7 @@ fun HomeScreen(
                         workName = salary.employee,
                         month = salary.month,
                         dayCount = salary.workShift,
+                        alarmConfig = state.alarmConfig,
                         onLogoutClick = onLogoutClick
                     )
 

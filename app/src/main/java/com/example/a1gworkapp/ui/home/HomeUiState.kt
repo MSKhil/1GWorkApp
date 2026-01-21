@@ -11,5 +11,6 @@ data class HomeUiState(
     val employeeName: String = "",
     val isBalanceHidden: Boolean = false,
     val salarySheetId: String = "",
-    val scheduleSheetId: String = ""
+    val scheduleSheetId: String = "",
+    val alarmConfig: AlarmConfig? = null
 )
