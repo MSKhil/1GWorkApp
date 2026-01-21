@@ -8,4 +8,5 @@ object WidgetKeys {
     val TODAY_DATA = stringPreferencesKey("today_data")
     val CURRENT_WEEK = stringPreferencesKey("current_week")
     val NEXT_WEEK = stringPreferencesKey("next_week")
+    val ALARM_CONFIG = stringPreferencesKey("alarm_config_json")
 }

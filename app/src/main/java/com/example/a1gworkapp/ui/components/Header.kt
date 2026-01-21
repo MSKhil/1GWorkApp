@@ -126,7 +126,7 @@ fun Header(
                         Icon(
                             imageVector = Icons.Default.LockOpen,
                             contentDescription = "Снять охрану",
-                            tint = Color(0xFF2E7D32)
+                            tint = Color(0xFF75A97C)
                         )
                     }
 
@@ -146,7 +146,7 @@ fun Header(
                         Icon(
                             imageVector = Icons.Default.Lock,
                             contentDescription = "Поставить на охрану",
-                            tint = Color(0xFFC62828)
+                            tint = Color(0xFFC27171)
                         )
                     }
                 }

@@ -13,6 +13,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.example.a1gworkapp.data.DataRepository
 import com.example.a1gworkapp.data.UserPreferencesRepository
+import com.example.a1gworkapp.ui.home.AlarmConfig
 import com.example.a1gworkapp.widget.ScheduleWidget
 import com.example.a1gworkapp.widget.WidgetDayModel
 import com.example.a1gworkapp.widget.WidgetKeys
@@ -46,7 +47,8 @@ class WidgetUpdateWorker @AssistedInject constructor(
                     name = "",
                     todayJson = null,
                     currentWeekJson = "[]",
-                    nextWeekJson = "[]"
+                    nextWeekJson = "[]",
+                    alarmConfigJson = null
                 )
                 return Result.success()
             }
@@ -61,7 +63,8 @@ class WidgetUpdateWorker @AssistedInject constructor(
                     name = credentials.employeeName,
                     todayJson = null,
                     currentWeekJson = "[]",
-                    nextWeekJson = "[]"
+                    nextWeekJson = "[]",
+                    alarmConfigJson = null
                 )
                 return Result.success()
             }
@@ -123,11 +126,18 @@ class WidgetUpdateWorker @AssistedInject constructor(
                 )
             }
 
+            Log.d("WidgetWorker", "Юзер: ${credentials.employeeName}")
+            val alarmConfig = getAlarmConfig(credentials.employeeName)
+
+            Log.d("WidgetWorker", "AlarmConfig для ${credentials.employeeName}: $alarmConfig")
+
             updateWidgetState(
                 name = credentials.employeeName,
                 todayJson = Json.encodeToString(todayModel),
                 currentWeekJson = Json.encodeToString(currentWeekModels),
-                nextWeekJson = Json.encodeToString(nextWeekModels)
+                nextWeekJson = Json.encodeToString(nextWeekModels),
+                alarmConfigJson = if (alarmConfig != null) Json.encodeToString(alarmConfig) else null
+
             )
 
             Log.d("WidgetWorker", "Виджет обновлен успешно")
@@ -143,7 +153,8 @@ class WidgetUpdateWorker @AssistedInject constructor(
         name: String,
         todayJson: String?,
         currentWeekJson: String,
-        nextWeekJson: String
+        nextWeekJson: String,
+        alarmConfigJson: String?
     ) {
         val manager = GlanceAppWidgetManager(context)
         val widget = ScheduleWidget()
@@ -156,6 +167,12 @@ class WidgetUpdateWorker @AssistedInject constructor(
                     if (todayJson != null) this[WidgetKeys.TODAY_DATA] = todayJson
                     this[WidgetKeys.CURRENT_WEEK] = currentWeekJson
                     this[WidgetKeys.NEXT_WEEK] = nextWeekJson
+
+                    if (alarmConfigJson != null) {
+                        this[WidgetKeys.ALARM_CONFIG] = alarmConfigJson
+                    } else {
+                        this.remove(WidgetKeys.ALARM_CONFIG)
+                    }
                 }
             }
             widget.update(context, glanceId)
@@ -172,6 +189,27 @@ class WidgetUpdateWorker @AssistedInject constructor(
             "суббота" -> "Сб"
             "воскресенье" -> "Вс"
             else -> fullDayName.take(2).uppercase()
+        }
+    }
+
+    private fun getAlarmConfig(name: String): AlarmConfig?{
+        return when {
+            name.equals("ХИЛЬ", ignoreCase = true) -> AlarmConfig(
+                phoneNumber = "+79165692278",
+                armCommand = "11",
+                disarmCommand = "12"
+            )
+            name.equals("ДРЕВЕТНЯК", ignoreCase = true) -> AlarmConfig(
+                phoneNumber = "+79150602841",
+                armCommand = "6045 11 1",
+                disarmCommand = "6045 12 1"
+            )
+            name.equals("ОЛЕШКО", ignoreCase = true) -> AlarmConfig(
+                phoneNumber = "+79150602841",
+                armCommand = "6045 11 1",
+                disarmCommand = "6045 12 1"
+            )
+            else -> null
         }
     }
 }

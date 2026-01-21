@@ -2,15 +2,21 @@ package com.example.a1gworkapp.widget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.Preferences
+import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
+import androidx.glance.Image
+import androidx.glance.ImageProvider
 import androidx.glance.LocalSize
+import androidx.glance.action.ActionParameters
+import androidx.glance.action.actionParametersOf
 import androidx.glance.action.actionStartActivity
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.SizeMode
@@ -31,10 +37,14 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import kotlinx.serialization.json.Json
 import androidx.glance.action.clickable
+import androidx.glance.appwidget.action.actionRunCallback
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.color.ColorProvider
-import androidx.glance.unit.ColorProvider
+import androidx.glance.layout.size
+import androidx.glance.layout.width
 import com.example.a1gworkapp.MainActivity
+import com.example.a1gworkapp.R
+import com.example.a1gworkapp.ui.home.AlarmConfig
 import com.example.a1gworkapp.ui.theme.DarkPrimary
 import com.example.a1gworkapp.ui.theme.LightPrimary
 
@@ -60,6 +70,15 @@ class ScheduleWidget : GlanceAppWidget() {
                 val currentWeekJson = prefs[WidgetKeys.CURRENT_WEEK] ?: "[]"
                 val nextWeekJson = prefs[WidgetKeys.NEXT_WEEK] ?: "[]"
 
+                val alarmConfigJson = prefs[WidgetKeys.ALARM_CONFIG]
+                val alarmConfig = try {
+                    if (alarmConfigJson != null) Json.decodeFromString<AlarmConfig>(alarmConfigJson) else null
+                } catch (e: Exception) {
+                    null
+                }
+
+                android.util.Log.d("WidgetUI", "Alarm Config is: $alarmConfig")
+
                 val todayData = try {
                     if (todayJson != null) Json.decodeFromString<WidgetDayModel>(todayJson) else null
                 } catch (e: Exception) {
@@ -80,13 +99,18 @@ class ScheduleWidget : GlanceAppWidget() {
 
                 val size = LocalSize.current
 
+                android.util.Log.d(
+                    "WidgetUI",
+                    "Size: ${size.width} x ${size.height}. Target: ${BIG_SQUARE.width} x ${BIG_SQUARE.height}"
+                )
+
                 when {
                     size.width >= BIG_SQUARE.width && size.height >= BIG_SQUARE.height -> {
-                        LargeLayout(name, currentWeekData, nextWeekData)
+                        LargeLayout(name, currentWeekData, nextWeekData, alarmConfig)
                     }
 
                     size.width >= HORIZONTAL_RECT.width -> {
-                        MediumLayout(name, currentWeekData)
+                        MediumLayout(name, currentWeekData, alarmConfig)
                     }
 
                     else -> {
@@ -146,7 +170,7 @@ class ScheduleWidget : GlanceAppWidget() {
     }
 
     @Composable
-    fun MediumLayout(name: String, weekData: List<WidgetDayModel>) {
+    fun MediumLayout(name: String, weekData: List<WidgetDayModel>, alarmConfig: AlarmConfig?) {
         Column(
             modifier = GlanceModifier
                 .fillMaxSize()
@@ -154,14 +178,60 @@ class ScheduleWidget : GlanceAppWidget() {
                 .clickable(actionStartActivity<MainActivity>())
                 .padding(15.dp)
         ) {
-            Text(
-                text = name,
-                style = TextStyle(
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 25.sp,
-                    color = GlanceTheme.colors.primary
+            Row(
+                modifier = GlanceModifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = name,
+                    style = TextStyle(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 25.sp,
+                        color = GlanceTheme.colors.primary
+                    )
                 )
-            )
+
+                Spacer(modifier = GlanceModifier.defaultWeight())
+
+                if (alarmConfig != null) {
+
+                    Image(
+                        provider = ImageProvider(R.drawable.ic_lock_open),
+                        contentDescription = "Unlock",
+                        colorFilter = ColorFilter.tint(ColorProvider(Color(0xFF2E7D32),Color(0xFF2E7D32))),
+                        modifier = GlanceModifier
+                            .size(30.dp)
+                            .clickable(
+                                actionRunCallback<SmsActionCallback>(
+                                    actionParametersOf(
+                                        ActionParameters.Key<String>("phone") to alarmConfig.phoneNumber,
+                                        ActionParameters.Key<String>("message") to alarmConfig.disarmCommand,
+                                    )
+                                )
+                            )
+                    )
+
+                    Spacer(modifier = GlanceModifier.width(16.dp))
+
+                    Image(
+                        provider = ImageProvider(R.drawable.ic_lock),
+                        contentDescription = "Lock",
+                        colorFilter = ColorFilter.tint(ColorProvider(Color(0xFFC62828), Color(0xFFC62828))),
+                        modifier = GlanceModifier
+                            .size(30.dp)
+                            .clickable(
+                                actionRunCallback<SmsActionCallback>(
+                                    actionParametersOf(
+                                        ActionParameters.Key<String>("phone") to alarmConfig.phoneNumber,
+                                        ActionParameters.Key<String>("message") to alarmConfig.armCommand
+                                    )
+                                )
+                            )
+                    )
+                }
+            }
+
+
             Spacer(modifier = GlanceModifier.height(30.dp))
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -190,7 +260,8 @@ class ScheduleWidget : GlanceAppWidget() {
     fun LargeLayout(
         name: String,
         currentWeek: List<WidgetDayModel>,
-        nextWeek: List<WidgetDayModel>
+        nextWeek: List<WidgetDayModel>,
+        alarmConfig: AlarmConfig?
     ) {
         Column(
             modifier = GlanceModifier
@@ -199,14 +270,61 @@ class ScheduleWidget : GlanceAppWidget() {
                 .clickable(actionStartActivity<MainActivity>())
                 .padding(15.dp)
         ) {
-            Text(
-                text = name,
-                style = TextStyle(
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 25.sp,
-                    color = GlanceTheme.colors.primary
+            Row(
+                modifier = GlanceModifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = name,
+                    style = TextStyle(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 25.sp,
+                        color = GlanceTheme.colors.primary
+                    )
                 )
-            )
+
+                Spacer(modifier = GlanceModifier.defaultWeight())
+
+                if (alarmConfig != null) {
+
+                    Image(
+                        provider = ImageProvider(R.drawable.ic_lock_open),
+                        contentDescription = "Unlock",
+                        colorFilter = ColorFilter.tint(ColorProvider(Color(0xFF2E7D32),Color(
+                            0xFF2E7D32
+                        )
+                        )),
+                        modifier = GlanceModifier
+                            .size(30.dp)
+                            .clickable(
+                                actionRunCallback<SmsActionCallback>(
+                                    actionParametersOf(
+                                        ActionParameters.Key<String>("phone") to alarmConfig.phoneNumber,
+                                        ActionParameters.Key<String>("message") to alarmConfig.disarmCommand,
+                                    )
+                                )
+                            )
+                    )
+
+                    Spacer(modifier = GlanceModifier.width(16.dp))
+
+                    Image(
+                        provider = ImageProvider(R.drawable.ic_lock),
+                        contentDescription = "Lock",
+                        colorFilter = ColorFilter.tint(ColorProvider(Color(0xFFC62828), Color(0xFFC62828))),
+                        modifier = GlanceModifier
+                            .size(30.dp)
+                            .clickable(
+                                actionRunCallback<SmsActionCallback>(
+                                    actionParametersOf(
+                                        ActionParameters.Key<String>("phone") to alarmConfig.phoneNumber,
+                                        ActionParameters.Key<String>("message") to alarmConfig.armCommand
+                                    )
+                                )
+                            )
+                    )
+                }
+            }
             Spacer(modifier = GlanceModifier.height(30.dp))
             Column(
                 verticalAlignment = Alignment.CenterVertically,
