@@ -6,5 +6,6 @@ import kotlinx.serialization.Serializable
 data class WidgetDayModel (
     val dayName: String,
     val date: String,
-    val workTime: String
+    val workTime: String,
+    val isToday: Boolean = false
 )

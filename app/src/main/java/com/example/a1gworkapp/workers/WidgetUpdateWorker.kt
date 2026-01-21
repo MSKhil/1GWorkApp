@@ -90,7 +90,8 @@ class WidgetUpdateWorker @AssistedInject constructor(
             val todayModel = WidgetDayModel(
                 dayName = todayEntry?.day ?: "",
                 date = todayEntry?.date ?: "",
-                workTime = todayEntry?.workTime ?: "Выходной"
+                workTime = todayEntry?.workTime ?: "Выходной",
+                isToday = true
             )
 
             val weekFields = WeekFields.ISO
@@ -100,10 +101,12 @@ class WidgetUpdateWorker @AssistedInject constructor(
                 val date = parseDate(it.date)
                 date != null && date.get(weekFields.weekOfWeekBasedYear()) == currentWeekNumber
             }.map {
+                val date = parseDate(it.date)
                 WidgetDayModel(
                     dayName = toShortDay(it.day),
                     date = it.date,
-                    workTime = it.workTime
+                    workTime = it.workTime,
+                    isToday = date?.isEqual(today) ==true
                 )
             }
 
@@ -111,10 +114,12 @@ class WidgetUpdateWorker @AssistedInject constructor(
                 val date = parseDate(it.date)
                 date != null && date.get(weekFields.weekOfWeekBasedYear()) == currentWeekNumber + 1
             }.map {
+                val date = parseDate(it.date)
                 WidgetDayModel(
                     dayName = toShortDay(it.day),
                     date = it.date,
-                    workTime = it.workTime
+                    workTime = it.workTime,
+                    isToday = date?.isEqual(today) ==true
                 )
             }
 

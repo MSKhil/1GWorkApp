@@ -1,11 +1,8 @@
 package com.example.a1gworkapp.widget
 
 import android.content.Context
-import android.text.Layout
-import androidx.compose.foundation.gestures.snapping.SnapPosition
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -34,12 +31,13 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import kotlinx.serialization.json.Json
 import androidx.glance.action.clickable
-import androidx.glance.appwidget.action.actionStartActivity
+import androidx.glance.appwidget.cornerRadius
+import androidx.glance.color.ColorProvider
 import androidx.glance.unit.ColorProvider
 import com.example.a1gworkapp.MainActivity
-import com.example.a1gworkapp.R
-import com.example.a1gworkapp.ui.theme.DarkBackground
-import com.example.a1gworkapp.ui.theme.LightBackground
+import com.example.a1gworkapp.ui.theme.DarkPrimary
+import com.example.a1gworkapp.ui.theme.LightPrimary
+
 
 class ScheduleWidget : GlanceAppWidget() {
     companion object {
@@ -99,12 +97,17 @@ class ScheduleWidget : GlanceAppWidget() {
         }
     }
 
+    val transparentBackground = ColorProvider(
+        day = Color.White.copy(alpha = 0.9f),
+        night = Color(0xFF1E1B25).copy(alpha = 0.8f)
+    )
+
     @Composable
     fun SmallLayout(name: String, data: WidgetDayModel?) {
         Box(
             modifier = GlanceModifier
                 .fillMaxSize()
-                .background(GlanceTheme.colors.widgetBackground)
+                .background(transparentBackground)
                 .clickable(actionStartActivity<MainActivity>()),
             contentAlignment = Alignment.Center
         ) {
@@ -113,17 +116,17 @@ class ScheduleWidget : GlanceAppWidget() {
                     text = name,
                     style = TextStyle(
                         color = GlanceTheme.colors.primary,
-                        fontSize = 20.sp,
+                        fontSize = 25.sp,
                         fontWeight = FontWeight.Bold
                     )
                 )
-                Spacer(modifier = GlanceModifier.height(4.dp))
+                Spacer(modifier = GlanceModifier.height(30.dp))
                 if (data != null) {
                     Text(
                         text = data?.dayName ?: name,
                         style = TextStyle(
                             color = GlanceTheme.colors.onSurface,
-                            fontSize = 20.sp,
+                            fontSize = 22.sp,
                         )
                     )
                     Spacer(modifier = GlanceModifier.height(4.dp))
@@ -131,7 +134,7 @@ class ScheduleWidget : GlanceAppWidget() {
                         text = data.workTime,
                         style = TextStyle(
                             color = GlanceTheme.colors.onSurface,
-                            fontSize = 20.sp,
+                            fontSize = 22.sp,
                             fontWeight = FontWeight.Bold
                         )
                     )
@@ -147,11 +150,9 @@ class ScheduleWidget : GlanceAppWidget() {
         Column(
             modifier = GlanceModifier
                 .fillMaxSize()
-                .background(GlanceTheme.colors.widgetBackground)
+                .background(transparentBackground)
                 .clickable(actionStartActivity<MainActivity>())
-                .padding(15.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalAlignment = Alignment.CenterHorizontally
+                .padding(15.dp)
         ) {
             Text(
                 text = name,
@@ -161,20 +162,25 @@ class ScheduleWidget : GlanceAppWidget() {
                     color = GlanceTheme.colors.primary
                 )
             )
-            Spacer(modifier = GlanceModifier.height(20.dp))
-            Text(
-                text = "Текущая неделя",
-                style = TextStyle(
-                    color = GlanceTheme.colors.onSurface,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold
+            Spacer(modifier = GlanceModifier.height(30.dp))
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Текущая неделя",
+                    style = TextStyle(
+                        color = GlanceTheme.colors.primary,
+                        fontSize = 25.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 )
-            )
-            Spacer(modifier = GlanceModifier.height(20.dp))
-            // Список дней в ряд
-            Row(modifier = GlanceModifier.fillMaxWidth()) {
-                weekData.forEach { day ->
-                    DayColumn(day, modifier = GlanceModifier.defaultWeight())
+                Spacer(modifier = GlanceModifier.height(10.dp))
+                // Список дней в ряд
+                Row(modifier = GlanceModifier.fillMaxWidth()) {
+                    weekData.forEach { day ->
+                        DayColumn(day, modifier = GlanceModifier.defaultWeight())
+                    }
                 }
             }
         }
@@ -189,13 +195,10 @@ class ScheduleWidget : GlanceAppWidget() {
         Column(
             modifier = GlanceModifier
                 .fillMaxSize()
-                .background(GlanceTheme.colors.widgetBackground)
+                .background(transparentBackground)
                 .clickable(actionStartActivity<MainActivity>())
-                .padding(15.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalAlignment = Alignment.CenterHorizontally
+                .padding(15.dp)
         ) {
-            // Текущая неделя
             Text(
                 text = name,
                 style = TextStyle(
@@ -204,34 +207,40 @@ class ScheduleWidget : GlanceAppWidget() {
                     color = GlanceTheme.colors.primary
                 )
             )
-            Spacer(modifier = GlanceModifier.height(20.dp))
-            Text(
-                text = "Текущая неделя",
-                style = TextStyle(
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 20.sp,
-                    color = GlanceTheme.colors.onSurface
-                )
-            )
-            Spacer(modifier = GlanceModifier.height(10.dp))
-            Row(modifier = GlanceModifier.fillMaxWidth()) {
-                currentWeek.forEach { DayColumn(it, GlanceModifier.defaultWeight()) }
-            }
-
             Spacer(modifier = GlanceModifier.height(30.dp))
-
-            // Следующая неделя
-            Text(
-                text = "Следующая неделя",
-                style = TextStyle(
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 20.sp,
-                    color = GlanceTheme.colors.onSurface
+            Column(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                // Текущая неделя
+                Text(
+                    text = "Текущая неделя",
+                    style = TextStyle(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 25.sp,
+                        color = GlanceTheme.colors.primary
+                    )
                 )
-            )
-            Spacer(modifier = GlanceModifier.height(10.dp))
-            Row(modifier = GlanceModifier.fillMaxWidth()) {
-                nextWeek.forEach { DayColumn(it, GlanceModifier.defaultWeight()) }
+                Spacer(modifier = GlanceModifier.height(10.dp))
+                Row(modifier = GlanceModifier.fillMaxWidth()) {
+                    currentWeek.forEach { DayColumn(it, GlanceModifier.defaultWeight()) }
+                }
+
+                Spacer(modifier = GlanceModifier.height(30.dp))
+
+                // Следующая неделя
+                Text(
+                    text = "Следующая неделя",
+                    style = TextStyle(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 25.sp,
+                        color = GlanceTheme.colors.primary
+                    )
+                )
+                Spacer(modifier = GlanceModifier.height(10.dp))
+                Row(modifier = GlanceModifier.fillMaxWidth()) {
+                    nextWeek.forEach { DayColumn(it, GlanceModifier.defaultWeight()) }
+                }
             }
         }
     }
@@ -239,23 +248,40 @@ class ScheduleWidget : GlanceAppWidget() {
 
 @Composable
 fun DayColumn(day: WidgetDayModel, modifier: GlanceModifier) {
+    val textColor = if (day.isToday)
+        ColorProvider(day = LightPrimary, night = DarkPrimary)
+    else
+        GlanceTheme.colors.onSurface
+
+    val fontWeight = if (day.isToday) FontWeight.Bold else FontWeight.Medium
+
+    val bgModifier = if (day.isToday) {
+        GlanceModifier
+            .background(GlanceTheme.colors.primaryContainer)
+            .cornerRadius(8.dp)
+            .padding(4.dp)
+    } else {
+        GlanceModifier.padding(4.dp)
+    }
+
     Column(
-        modifier = modifier,
+        modifier = modifier.then(bgModifier),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
             text = day.dayName,
             style = TextStyle(
-                color = GlanceTheme.colors.onSurfaceVariant,
-                fontSize = 20.sp
+                color = textColor,
+                fontSize = 20.sp,
+                fontWeight = fontWeight
             )
         )
         Text(
             text = day.workTime,
             style = TextStyle(
-                color = GlanceTheme.colors.onSurface,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Medium
+                color = textColor,
+                fontSize = 18.sp,
+                fontWeight = fontWeight
             )
         )
     }
